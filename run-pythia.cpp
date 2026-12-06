@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 #include <fstream>
+#include <string>
 #include <cmath>
 #include <ROOT/RDataFrame.hxx>
 #include <cstdlib>
@@ -12,8 +13,10 @@ using namespace Pythia8;
   int main(int argc, char *argv[]) {
 
 
-    // 0. Generate events passed to argument e.g." ./run ./run-pythia 1000 "
+    // 0. Generate events passed to argument e.g." ./run ./run-pythia 1000 testfile.root 12345678"
     int nEvents = std::stoi(argv[1]);
+    std::string output = argv[2];
+    int seed = std::stoi(argv[3]);
 
     std::vector<double> pT(nEvents) ;
     std::vector<double> charge(nEvents) ;
@@ -22,6 +25,9 @@ using namespace Pythia8;
 
     // 1. Instantiate the Pythia generator object
     Pythia pythia;
+    pythia.readString("Random:setSeed = on");
+    pythia.readString("Random:seed = " + std::to_string(seed));
+    pythia.readString("PartonLevel:MPI = off");
 
     // 2. Configure the collision beam details (Proton-Proton at LHC Run 3 energy)
     pythia.readString("Beams:idA = 2212"); // Proton
@@ -51,7 +57,7 @@ using namespace Pythia8;
 	    // 7. Read out the generated data (Example: loop through final state particles)
 	   double pTmax = 0; 
 	   double target_charge = 0; 
-       double target_eta = 0;
+       	   double target_eta = 0;
 
 	    for (int i = 0; i < pythia.event.size(); ++i) {
 		// Only look at stable, final-state particles
@@ -94,7 +100,7 @@ using namespace Pythia8;
 	    	     .Define("charge", [&charge](ULong64_t i) {return charge[i]; }, {"rdfentry_"} ) 
                  .Define("eta", [&eta](ULong64_t i) { return eta[i]; }, {"rdfentry_"});
 
-    events.Snapshot("Events", "transient/event_data.root", {"pT_GeV", "charge", "eta"});
+    events.Snapshot("Events", "/storage/physics/phupzd/project/data/" + output, {"pT_GeV", "charge", "eta"});
     
 
     return 0;
